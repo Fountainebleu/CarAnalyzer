@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: caranalyzer
+      POSTGRES_USER: caranalyzer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build:
+      context: .
+      dockerfile: src/CarAnalyzer.Api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: '8080'
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=caranalyzer;Username=caranalyzer
+      PostgresPassword: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      BootstrapAdmin__Email: ${ADMIN_EMAIL:-}
+      BootstrapAdmin__Password: ${ADMIN_PASSWORD:-}
+    ports:
+      - '127.0.0.1:${API_PORT:-8080}:8080'
+    volumes:
+      - data_protection_keys:/home/app/.aspnet/DataProtection-Keys
+      - photos:/app/App_Data/photos
+
+volumes:
+  postgres_data:
+  data_protection_keys:
+  photos:

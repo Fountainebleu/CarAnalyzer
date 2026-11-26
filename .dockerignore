@@ -1,0 +1,6 @@
+**
+!src/
+!src/CarAnalyzer.Api/
+!src/CarAnalyzer.Api/**
+**/bin/
+**/obj/
